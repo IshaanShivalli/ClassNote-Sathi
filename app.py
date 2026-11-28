@@ -2,7 +2,7 @@ import json
 import re
 import urllib.error
 import urllib.request
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, make_response, render_template, request
 import storage
 
 app = Flask(__name__)
@@ -30,10 +30,17 @@ def _parse_ai_json(raw_text: str) -> tuple[str, str]:
                 continue
         if parsed is None:
             raise ValueError("AI assistant did not return valid JSON.")
-    updated_md = (parsed.get("markdown") or "").strip()
-    summary = (parsed.get("summary") or "Updated notes with AI assistant").strip()
-    if not updated_md:
+    if not isinstance(parsed, dict):
+        raise ValueError("AI assistant response must be a JSON object.")
+    updated_md = parsed.get("markdown")
+    if not isinstance(updated_md, str) or not updated_md.strip():
         raise ValueError("AI response did not include updated markdown.")
+    updated_md = updated_md.strip()
+    summary = parsed.get("summary")
+    if not isinstance(summary, str) or not summary.strip():
+        summary = "Updated notes with AI assistant"
+    else:
+        summary = summary.strip()
     return updated_md + "\n", summary
 
 
@@ -115,7 +122,9 @@ def _ai_assist_edit(markdown: str, instruction: str, subject: str, grade: str, l
 @app.route("/")
 def index():
     """Render the ClassNote Saathi voice-first lecture-to-notes application."""
-    return render_template("index.html")
+    response = make_response(render_template("index.html"))
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    return response
 
 
 @app.route("/api/notes", methods=["GET", "POST"])
@@ -123,7 +132,9 @@ def notes():
     if request.method == "GET":
         return jsonify(storage.list_notes())
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid note request."}), 400
     markdown = data.get("markdown")
     topic = data.get("topic") or "Untitled Note"
     if not isinstance(markdown, str):
@@ -170,9 +181,16 @@ def note(note_id):
 @app.route("/api/ai-assist", methods=["POST"])
 def ai_assist():
     """Modify or enrich lecture markdown using an AI assistant."""
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid AI editor request."}), 400
     markdown = data.get("markdown", "")
-    instruction = (data.get("instruction") or "").strip()
+    instruction = data.get("instruction") or ""
+    if not isinstance(markdown, str):
+        return jsonify({"error": "Note content must be text."}), 400
+    if not isinstance(instruction, str):
+        return jsonify({"error": "Please provide a text instruction for the AI assistant."}), 400
+    instruction = instruction.strip()
     subject = data.get("subject", "general")
     grade = str(data.get("grade", "8"))
     language = data.get("language", "en")
@@ -186,7 +204,11 @@ def ai_assist():
     except RuntimeError as exc:
         return jsonify({"error": str(exc)}), 503
     except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, KeyError, ValueError, json.JSONDecodeError) as exc:
+        app.logger.exception("AI assistant request failed")
         return jsonify({"error": f"AI assistant request failed: {exc}"}), 502
+    except Exception:
+        app.logger.exception("Unexpected AI assistant failure")
+        return jsonify({"error": "AI assistant failed unexpectedly. Check the Flask server log for details."}), 502
 
 
 if __name__ == "__main__":

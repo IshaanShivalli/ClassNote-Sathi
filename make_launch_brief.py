@@ -33,13 +33,16 @@ pdf.set_auto_page_break(auto=True, margin=18)
 def title(kicker, heading, subheading=None):
     pdf.set_text_color(13, 148, 136)
     pdf.set_font("Helvetica", "B", 9)
-    pdf.cell(0, 6, kicker.upper(), ln=1)
+    pdf.cell(0, 6, kicker.upper())
+    pdf.ln(6)
     pdf.set_text_color(15, 35, 55)
     pdf.set_font("Helvetica", "B", 24)
+    pdf.set_x(pdf.l_margin)
     pdf.multi_cell(0, 11, heading)
     if subheading:
         pdf.set_text_color(83, 101, 116)
         pdf.set_font("Helvetica", "", 10)
+        pdf.set_x(pdf.l_margin)
         pdf.multi_cell(0, 6, subheading)
     pdf.ln(3)
 
@@ -47,9 +50,11 @@ def title(kicker, heading, subheading=None):
 def section(heading, body, color=(15, 35, 55)):
     pdf.set_text_color(*color)
     pdf.set_font("Helvetica", "B", 13)
+    pdf.set_x(pdf.l_margin)
     pdf.multi_cell(0, 7, heading)
     pdf.set_text_color(45, 57, 69)
     pdf.set_font("Helvetica", "", 10)
+    pdf.set_x(pdf.l_margin)
     pdf.multi_cell(0, 5.4, body)
     pdf.ln(2.3)
 
@@ -99,11 +104,11 @@ section("What the prototype already does", "It offers live microphone capture an
 pdf.add_page()
 title("Operating model", "What launch depends on", "The product is a web app with a hosted AI dependency and local file-backed persistence.")
 section("Runtime and storage", "Python 3.11 in the Docker image; Flask 3 or newer; SQLite from Python's standard library. Database: instance/classnotes.sqlite3. Note files: instance/notes/*.md. The hosting platform must preserve the instance directory across container replacement, and backups must cover both the database and note files.")
-section("Browser and network", "Microphone access and browser speech recognition depend on user permissions and browser support; the interface offers a demo simulator as a fallback. A hosted release should use HTTPS. Tailwind CSS, Lucide icons, and Inter fonts are loaded from external CDNs, so the page also depends on network access to those hosts.")
+section("Browser and network", "Microphone access and browser speech recognition depend on user permissions and browser support; the interface offers a demo simulator as a fallback. A hosted release should use HTTPS. Tailwind CSS is compiled locally; Lucide icons and Inter fonts still load from external CDNs, so the page depends on network access to those hosts.")
 section("Hosted AI", "AI editing calls the public Gradio endpoints of the Ornith-1.5-122B Space. The app does not ask the teacher to enter an API key, but it does send note text and instructions to a third-party hosted service. Availability, queue time, endpoint behavior, model output format, and data handling are outside this app's control. Disclose this data flow and verify the Space's terms before a school pilot.")
 callout(
-    "Known deployment gap",
-    "The current Dockerfile copies app.py but not storage.py, even though app.py imports it. Add storage.py to the image and mount persistent storage for /app/instance before deploying the current code.",
+    "Persistence requirement",
+    "The Docker image must include storage.py, and the host must preserve /app/instance. Compose now mounts ./instance locally; hosted deployments still need a durable volume for the database and note files.",
     fill=(255, 244, 225),
 )
 section("Before more than a private pilot", "The app has no sign-in or per-teacher note isolation. A shared deployment would expose saved notes to anyone who can reach the app. Add authentication and ownership checks before inviting multiple schools or making it publicly accessible. Define retention and deletion behavior, and explain where audio/transcripts and AI prompts go.")
