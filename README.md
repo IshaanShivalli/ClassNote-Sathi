@@ -7,6 +7,7 @@ ClassNote Saathi is a voice-first classroom tool for turning lessons into concis
 - Captures a lesson through the browser microphone or runs a classroom demo.
 - Cleans captured speech and organizes it into subject-aware note sections.
 - Compiles the lesson into Markdown for review, editing, download, and sharing.
+- Exports notes as Word `.docx` files and offers a browser print flow for saving as PDF.
 - Saves notes across page refreshes using SQLite metadata and Markdown files.
 - Offers an AI editor powered by the public [Ornith-1.5-122B Hugging Face Space](https://huggingface.co/spaces/ornith-ai/Ornith-1.5-122B).
 
@@ -50,6 +51,12 @@ Open `http://127.0.0.1:5000`. Compose mounts `./instance` into the container so 
 - `instance/notes/note-*.md` — the Markdown content for each note.
 
 The history view loads its records from the database, and opening a record reads its Markdown file. Editing a saved note updates its file and database metadata. Back up the database and the `notes` directory together.
+
+## Export formats
+
+- `.md` downloads the original Markdown.
+- `.docx` downloads an editable Word document with headings, lists, and basic emphasis. The `python-docx` dependency is installed with the Python requirements.
+- `PDF` opens the browser print dialog for the current note. Choose **Save as PDF** as the destination. This uses the browser's font fallback for Hindi and other scripts.
 
 For hosted deployments, mount durable storage at the Flask instance directory. A container's writable layer may be temporary and can be discarded during replacement or redeployment.
 

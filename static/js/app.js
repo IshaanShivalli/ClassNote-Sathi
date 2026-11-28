@@ -235,6 +235,8 @@ const el = {
   btnShareWhatsapp: document.getElementById('btn-share-whatsapp'),
   btnCopySummary: document.getElementById('btn-copy-summary'),
   btnDownloadMd: document.getElementById('btn-download-md'),
+  btnExportPdf: document.getElementById('btn-export-pdf'),
+  btnExportDocx: document.getElementById('btn-export-docx'),
   btnOpenEditModal: document.getElementById('btn-open-edit-modal'),
   btnNewLecture: document.getElementById('btn-new-lecture'),
   modalTermFix: document.getElementById('modal-term-fix'),

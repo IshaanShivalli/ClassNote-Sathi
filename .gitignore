@@ -3,3 +3,5 @@ __pycache__/
 *.py[cod]
 node_modules/
 instance/
+make_launch_brief.py
+

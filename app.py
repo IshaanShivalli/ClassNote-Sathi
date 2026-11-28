@@ -1,8 +1,13 @@
 import json
+import io
 import re
+from docx import Document
+from docx.shared import Inches, Pt, RGBColor
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 import urllib.error
 import urllib.request
-from flask import Flask, jsonify, make_response, render_template, request
+from flask import Flask, jsonify, make_response, render_template, request, send_file
 import storage
 
 app = Flask(__name__)
@@ -119,6 +124,110 @@ def _ai_assist_edit(markdown: str, instruction: str, subject: str, grade: str, l
     return updated, summary, provider
 
 
+def _add_docx_inline_text(paragraph, text: str) -> None:
+    """Write plain text and basic Markdown emphasis as Word runs."""
+
+    def set_font(run, name="Arial"):
+        run.font.name = name
+        properties = run._element.get_or_add_rPr()
+        fonts = properties.rFonts
+        if fonts is None:
+            fonts = OxmlElement("w:rFonts")
+            properties.insert(0, fonts)
+        for font_kind in ("ascii", "hAnsi", "eastAsia", "cs"):
+            fonts.set(qn(f"w:{font_kind}"), name)
+
+    tokens = re.split(r"(\*\*.+?\*\*|\*[^*]+\*|`[^`]+`)", text)
+    for token in tokens:
+        if not token:
+            continue
+        if token.startswith("**") and token.endswith("**"):
+            run = paragraph.add_run(token[2:-2])
+            run.bold = True
+        elif token.startswith("*") and token.endswith("*"):
+            run = paragraph.add_run(token[1:-1])
+            run.italic = True
+        elif token.startswith("`") and token.endswith("`"):
+            run = paragraph.add_run(token[1:-1])
+            set_font(run, "Consolas")
+        else:
+            run = paragraph.add_run(token)
+        if not (token.startswith("`") and token.endswith("`")):
+            set_font(run)
+
+
+def _make_docx(markdown: str) -> io.BytesIO:
+    document = Document()
+    section = document.sections[0]
+    section.top_margin = Inches(0.7)
+    section.bottom_margin = Inches(0.7)
+    section.left_margin = Inches(0.8)
+    section.right_margin = Inches(0.8)
+
+    normal = document.styles["Normal"]
+    normal.font.name = "Arial"
+    normal.font.size = Pt(11)
+    normal.font.color.rgb = RGBColor(31, 41, 55)
+    for style_name in ("Title", "Heading 1", "Heading 2", "Heading 3"):
+        style = document.styles[style_name]
+        style.font.name = "Arial"
+        style.font.color.rgb = RGBColor(15, 35, 55)
+
+    in_code_block = False
+    code_lines = []
+    for line in markdown.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            if in_code_block:
+                paragraph = document.add_paragraph()
+                run = paragraph.add_run("\n".join(code_lines))
+                run.font.name = "Consolas"
+                run.font.size = Pt(9)
+                in_code_block = False
+                code_lines = []
+            else:
+                in_code_block = True
+            continue
+        if in_code_block:
+            code_lines.append(line)
+            continue
+        if not stripped:
+            continue
+
+        heading = re.match(r"^(#{1,6})\s+(.*)$", stripped)
+        if heading:
+            level = min(len(heading.group(1)), 3)
+            paragraph = document.add_heading(level=level)
+            _add_docx_inline_text(paragraph, heading.group(2))
+            continue
+
+        bullet = re.match(r"^[-*+]\s+(.*)$", stripped)
+        numbered = re.match(r"^\d+[.)]\s+(.*)$", stripped)
+        if bullet:
+            paragraph = document.add_paragraph(style="List Bullet")
+            _add_docx_inline_text(paragraph, bullet.group(1))
+        elif numbered:
+            paragraph = document.add_paragraph(style="List Number")
+            _add_docx_inline_text(paragraph, numbered.group(1))
+        elif stripped.startswith("> "):
+            paragraph = document.add_paragraph(style="Quote")
+            _add_docx_inline_text(paragraph, stripped[2:])
+        else:
+            paragraph = document.add_paragraph()
+            _add_docx_inline_text(paragraph, stripped)
+
+    if in_code_block and code_lines:
+        paragraph = document.add_paragraph()
+        run = paragraph.add_run("\n".join(code_lines))
+        run.font.name = "Consolas"
+        run.font.size = Pt(9)
+
+    output = io.BytesIO()
+    document.save(output)
+    output.seek(0)
+    return output
+
+
 @app.route("/")
 def index():
     """Render the ClassNote Saathi voice-first lecture-to-notes application."""
@@ -176,6 +285,32 @@ def note(note_id):
     if saved is None:
         return jsonify({"error": "Saved note not found."}), 404
     return jsonify(saved)
+
+
+@app.route("/api/export/docx", methods=["POST"])
+def export_docx():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("markdown"), str):
+        return jsonify({"error": "Note content is required for export."}), 400
+
+    raw_filename = data.get("filename", "ClassNote")
+    if not isinstance(raw_filename, str):
+        raw_filename = "ClassNote"
+    filename = re.sub(r"[^A-Za-z0-9_-]+", "_", raw_filename).strip("_") or "ClassNote"
+    if not filename.lower().endswith(".docx"):
+        filename += ".docx"
+
+    try:
+        document = _make_docx(data["markdown"])
+        return send_file(
+            document,
+            mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            as_attachment=True,
+            download_name=filename,
+        )
+    except Exception:
+        app.logger.exception("Could not export note as DOCX")
+        return jsonify({"error": "Could not create the Word document."}), 500
 
 
 @app.route("/api/ai-assist", methods=["POST"])
