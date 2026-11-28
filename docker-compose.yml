@@ -1,0 +1,8 @@
+services:
+  classnote-saathi:
+    build: .
+    container_name: classnote-saathi
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+

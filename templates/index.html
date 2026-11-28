@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ClassNote Saathi — Voice-First Lecture to Notes for Indian Schools</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="{{ url_for('static', filename='js/tailwind.config.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white border-b-2 border-slate-200 px-4 sm:px-6 py-3">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="mic" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">ClassNote Saathi</h1>
+          <p class="text-xs font-medium text-slate-500 truncate">Wispr Flow Classroom Engine • &lt;30 KB Notes</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="header-payload-pill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          <span id="header-kb">0.0 KB</span>
+        </span>
+        <button id="btn-saved-notes" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
+          <i data-lucide="folder-open" class="w-4 h-4"></i>
+          <span>History (<span id="history-count">0</span>)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Container -->
+  <div class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-6">
+    <!-- Sidebar Page Navigation -->
+    <aside class="lg:w-64 shrink-0">
+      <nav class="bg-white rounded-2xl border-2 border-slate-200 p-3 flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar sticky top-20">
+        <button type="button" data-nav-view="setup" class="nav-page-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap">
+          <i data-lucide="sliders" class="w-4 h-4 text-indigo-600"></i>
+          1. Class Setup
+        </button>
+        <button type="button" data-nav-view="active" class="nav-page-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">
+          <i data-lucide="mic" class="w-4 h-4 text-emerald-600"></i>
+          2. Live Classroom
+        </button>
+        <button type="button" data-nav-view="compiled" class="nav-page-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">
+          <i data-lucide="file-text" class="w-4 h-4 text-amber-600"></i>
+          3. Compiled Notes &amp; AI
+        </button>
+      </nav>
+    </aside>
+
+    <main class="flex-1 min-w-0 pb-24">
+
+    <!-- ==================== VIEW 1: SETUP / INITIALIZATION ==================== -->
+    <section id="view-setup" class="space-y-5">
+      <!-- Hero / Podium Ready Card -->
+      <div class="bg-white rounded-2xl border-2 border-slate-900 p-5 sm:p-6 shadow-sm">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 mb-2">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              Voice-First • Zero Typing
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Ready on Teacher's Desk</h2>
+            <p class="text-sm text-slate-600 mt-1">Select your class details, tap <strong>Start Lecture</strong>, and teach normally for 40 minutes.</p>
+          </div>
+        </div>
+
+        <!-- Subject, Grade & Language Selectors -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+          <div>
+            <label for="select-subject" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Subject</label>
+            <select id="select-subject" class="w-full touch-target px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-sm font-bold text-slate-900 focus:border-slate-900 focus:outline-none">
+              <option value="physics">Physics (NCERT)</option>
+              <option value="math">Mathematics (NCERT)</option>
+              <option value="biology">Biology / Science</option>
+              <option value="kannada">Kannada Language</option>
+              <option value="hindi">Hindi Language</option>
+            </select>
+          </div>
+          <div>
+            <label for="select-grade" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Grade / Class</label>
+            <select id="select-grade" class="w-full touch-target px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-sm font-bold text-slate-900 focus:border-slate-900 focus:outline-none">
+              <option value="6">Class 6</option>
+              <option value="7">Class 7</option>
+              <option value="8">Class 8</option>
+              <option value="9">Class 9</option>
+              <option value="10" selected>Class 10</option>
+              <option value="11">Class 11</option>
+              <option value="12">Class 12</option>
+            </select>
+          </div>
+          <div>
+            <label for="select-language" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Teaching Language</label>
+            <select id="select-language" class="w-full touch-target px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-sm font-bold text-slate-900 focus:border-slate-900 focus:outline-none">
+              <option value="hinglish" selected>Hinglish (Hindi + EN)</option>
+              <option value="en-in">Indian English</option>
+              <option value="kn-en">Kannada + English</option>
+              <option value="ta-en">Tamil + English</option>
+              <option value="mr-en">Marathi + English</option>
+              <option value="kn-pure">Kannada (Same-Language)</option>
+              <option value="hi-pure">Hindi (Same-Language)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Chapter / Topic Optional Input -->
+        <div class="mt-3">
+          <label for="input-topic" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Lesson Topic (Optional — boosts domain accuracy)</label>
+          <input id="input-topic" type="text" value="Electricity: Ohm's Law & Resistance" placeholder="e.g., Ohm's Law, Quadratic Equations, Photosynthesis..." class="w-full touch-target px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:border-slate-900 focus:outline-none" />
+        </div>
+
+        <!-- Smart Auto-Start / Bell Detection Toggle -->
+        <div class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="bell-ring" class="w-4 h-4 text-amber-600 shrink-0"></i>
+              Smart Bell &amp; Voice Auto-Detect
+            </p>
+            <p class="text-xs text-slate-600 mt-0.5">Auto-prompts End &amp; Share if classroom goes quiet for 2 mins at period end.</p>
+          </div>
+          <button id="toggle-autodetect" type="button" role="switch" aria-checked="true" class="relative inline-flex h-8 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-emerald-600 transition-colors duration-200 focus:outline-none">
+            <span class="translate-x-6 pointer-events-none inline-block h-7 w-7 transform rounded-full bg-white shadow transition duration-200"></span>
+          </button>
+        </div>
+
+        <!-- Oversized Primary CTA: Start Lecture -->
+        <button id="btn-start-lecture" type="button" class="mt-5 w-full touch-target-lg bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white rounded-2xl px-6 py-4 flex items-center justify-center gap-3 text-lg sm:text-xl font-extrabold shadow-md transition">
+          <i data-lucide="mic" class="w-7 h-7"></i>
+          <span>Start Lecture</span>
+        </button>
+
+        <p class="text-center text-xs font-medium text-slate-500 mt-3">
+          Works offline-friendly • Strips classroom chatter • Output &lt; 30 KB for WhatsApp
+        </p>
+      </div>
+
+      <!-- Subject Dictionary Constraint Preview -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+            <i data-lucide="book-open-check" class="w-4 h-4 text-indigo-600"></i>
+            Active NCERT / State-Board Dictionary Layer
+          </h3>
+          <span id="dict-badge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">Physics • Class 10</span>
+        </div>
+        <p class="text-xs text-slate-600 mb-2.5">Prevents phonetic mishearings &amp; broken translations during rapid code-switching:</p>
+        <div id="dict-terms-preview" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ACTIVE SESSION ==================== -->
+    <section id="view-active" class="hidden space-y-4">
+
+      <!-- Low Audio Clarity Warning Banner (Edge Case 1) -->
+      <div id="noise-warning-banner" class="hidden rounded-2xl bg-amber-50 border-2 border-amber-500 p-3.5 flex items-start gap-3 shadow-sm">
+        <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-700 shrink-0 mt-0.5"></i>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-extrabold text-amber-900">Low audio clarity detected. Please speak closer to the device.</p>
+          <p class="text-xs text-amber-800 mt-0.5">Active band-pass filter (300–3400 Hz) &amp; fan/chatter noise suppression engaged.</p>
+        </div>
+        <button id="btn-dismiss-noise" type="button" class="text-xs font-bold text-amber-900 underline shrink-0">OK</button>
+      </div>
+
+      <!-- Quiet / Bell Auto-Prompt Banner -->
+      <div id="bell-prompt-banner" class="hidden rounded-2xl bg-indigo-50 border-2 border-indigo-600 p-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <i data-lucide="bell" class="w-5 h-5 text-indigo-700 shrink-0"></i>
+          <p class="text-sm font-bold text-indigo-950">Extended classroom quiet detected. Period ended?</p>
+        </div>
+        <button id="btn-bell-end" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shrink-0">End &amp; Share</button>
+      </div>
+
+      <!-- Active Recording Header & Waveform Card -->
+      <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="relative inline-block w-3 h-3 rounded-full bg-emerald-400 pulse-dot shrink-0"></span>
+            <span id="status-label" class="text-sm sm:text-base font-extrabold text-emerald-300 truncate">Class in session — listening...</span>
+          </div>
+          <div class="text-right shrink-0">
+            <span id="recording-timer" class="font-mono text-xl sm:text-2xl font-extrabold tracking-tight text-white">00:00</span>
+            <span class="text-xs text-slate-400 block">/ 40:00 period</span>
+          </div>
+        </div>
+
+        <!-- Animated Audio Waveform Visualizer -->
+        <div class="bg-slate-800/90 rounded-xl p-2.5 border border-slate-700">
+          <canvas id="waveform-canvas" class="w-full h-20 block"></canvas>
+        </div>
+
+        <!-- Audio Controls & Edge-Case Simulators -->
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span id="mic-source-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-semibold border border-slate-700">
+              <i data-lucide="radio" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span id="mic-source-text">Classroom Simulator</span>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-semibold border border-slate-700">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-indigo-400"></i>
+              Noise Filter ON
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-toggle-sim" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 font-bold border border-indigo-500/40 transition">
+              Run Demo
+            </button>
+            <button id="btn-sim-noise" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-bold border border-amber-500/40 transition">
+              Test Noise Alert
+            </button>
+            <button id="btn-pause-resume" type="button" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold transition">
+              Pause
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rolling Preview Window: Wispr Flow Sanitized Blocks -->
+      <div class="bg-white rounded-2xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="file-text" class="w-4 h-4 text-emerald-600"></i>
+              Live Structured Notes Preview
+            </h3>
+            <p class="text-xs text-slate-500">Discipline remarks, fillers &amp; pauses stripped automatically</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-toggle-clutter" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+              Show Stripped Clutter
+            </button>
+          </div>
+        </div>
+
+        <!-- Speech / Mic Error or Permission Banner -->
+        <div id="speech-error-banner" class="hidden mt-3 rounded-xl bg-rose-50 border border-rose-300 p-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs text-rose-900">
+            <p class="font-extrabold">Live browser voice-to-text unavailable</p>
+            <p id="speech-error-reason" class="text-rose-700 mt-0.5">Please allow microphone access in Chrome/Edge, or run the classroom demo.</p>
+          </div>
+          <button id="btn-fallback-demo" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shrink-0">
+            Run Classroom Demo
+          </button>
+        </div>
+
+        <!-- Live Interim Speech Caption -->
+        <div id="interim-transcript-box" class="hidden mt-3 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950 font-medium flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+          <span id="interim-transcript-text" class="italic text-emerald-800">Listening...</span>
+        </div>
+
+        <!-- Rolling Transcript / Structured Blocks -->
+        <div id="live-blocks-container" class="mt-3 space-y-3 max-h-80 overflow-y-auto pr-1">
+          <div class="text-center py-8 text-slate-400 text-sm">
+            Listening for teacher's explanation...
+          </div>
+        </div>
+
+        <!-- Quick Dictate / Inject Custom Bilingual Line (for testing custom phrases) -->
+        <form id="form-inject-line" class="mt-4 pt-3 border-t border-slate-200 flex gap-2">
+          <input id="input-custom-speech" type="text" placeholder="Type/test a Hinglish or noisy line (e.g. 'Keep quiet! Ohm's law matlab V = I R')" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs sm:text-sm font-medium focus:border-slate-900 focus:outline-none" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shrink-0">
+            Process
+          </button>
+        </form>
+      </div>
+
+      <!-- Oversized Primary CTA: End & Share -->
+      <button id="btn-end-share" type="button" class="w-full touch-target-lg bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white rounded-2xl px-6 py-4 flex items-center justify-center gap-3 text-lg sm:text-xl font-extrabold shadow-md transition">
+        <i data-lucide="square-check-big" class="w-7 h-7"></i>
+        <span>End &amp; Share Notes</span>
+      </button>
+    </section>
+
+    <!-- ==================== VIEW 3: COMPILED & ONE-TAP SHARE ==================== -->
+    <section id="view-compiled" class="hidden space-y-4">
+
+      <!-- Lightweight Payload & Data Savings Card -->
+      <div class="bg-emerald-50 border-2 border-emerald-600 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-sm sm:text-base font-extrabold text-emerald-950">Notes Compiled &amp; Ready to Share</p>
+            <p class="text-xs font-semibold text-emerald-800">
+              Payload: <span id="compiled-size-kb" class="font-extrabold">0.0 KB</span> / 30.0 KB max • Saves ~99.9% data vs. 20 notebook photos
+            </p>
+          </div>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-white text-emerald-800 border border-emerald-300">
+          PURE TEXT / MD
+        </span>
+      </div>
+
+      <!-- One-Tap Distribution Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="btn-share-whatsapp" type="button" class="touch-target-lg bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl px-5 py-4 flex items-center justify-center gap-2.5 text-base sm:text-lg font-extrabold shadow-sm transition">
+          <i data-lucide="message-circle" class="w-6 h-6"></i>
+          <span>Share via WhatsApp</span>
+        </button>
+        <button id="btn-copy-summary" type="button" class="touch-target-lg bg-slate-900 hover:bg-slate-800 text-white rounded-2xl px-5 py-4 flex items-center justify-center gap-2.5 text-base sm:text-lg font-extrabold shadow-sm transition">
+          <i data-lucide="copy" class="w-6 h-6"></i>
+          <span>Copy Summary</span>
+        </button>
+      </div>
+
+      <!-- Compiled Note Card with Pre-Export Quick Edit -->
+      <div class="bg-white rounded-2xl border-2 border-slate-200 p-4 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Compiled Study Note</h3>
+            <p class="text-xs text-slate-500">Tap any <span class="text-indigo-700 font-bold underline decoration-dashed">highlighted term</span> for 1-tap correction, or edit full text.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-open-edit-modal" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              <span>Edit Text</span>
+            </button>
+            <button id="btn-download-md" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>.md</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Rendered Markdown Study Note -->
+        <div id="compiled-note-render" class="mt-4 space-y-3 text-sm sm:text-base leading-relaxed text-slate-800"></div>
+      </div>
+
+      <!-- Start Next Period -->
+      <button id="btn-new-lecture" type="button" class="w-full touch-target bg-white hover:bg-slate-100 text-slate-900 border-2 border-slate-300 rounded-2xl px-5 py-3.5 text-sm sm:text-base font-extrabold transition">
+        Start Another Class Period
+      </button>
+    </section>
+
+  </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1-Tap Term Correction Popover Modal -->
+  <div id="modal-term-fix" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl border-2 border-slate-900 p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h4 class="text-base font-extrabold text-slate-900">Quick Term Verification</h4>
+        <button id="btn-close-term-modal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600">Select the exact curriculum term for <strong id="term-modal-current" class="text-indigo-700"></strong>:</p>
+      <div id="term-options-list" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- Pre-Export Full Text Editing Modal -->
+  <div id="modal-edit-note" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-2xl rounded-2xl border-2 border-slate-900 p-5 shadow-xl flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div>
+          <h4 class="text-base font-extrabold text-slate-900">Pre-Export Quick Edit (Markdown)</h4>
+          <p class="text-xs text-slate-500">Fix any typo or add a quick exam tip before sharing.</p>
+        </div>
+        <button id="btn-close-edit-modal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="mt-3 p-3 rounded-xl bg-indigo-50 border border-indigo-200">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-600"></i>
+            Ornith AI Assist
+          </span>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-ai-preset="Add 3 NCERT practice questions at the end" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-[11px] font-bold text-indigo-800">+ Questions</button>
+            <button type="button" data-ai-preset="Fix any explanation errors and clarify key concepts" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-[11px] font-bold text-indigo-800">Fix &amp; Clarify</button>
+            <button type="button" data-ai-preset="Add a real-life Indian classroom example" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-[11px] font-bold text-indigo-800">+ Example</button>
+            <button type="button" data-ai-preset="Simplify and add a 1-minute revision summary" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-[11px] font-bold text-indigo-800">Simplify</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="input-ai-instruction" type="text" placeholder="Speak or type: e.g. 'Add 2 board exam tips and fix Ohm's law explanation'..." class="flex-1 px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs sm:text-sm text-slate-900 focus:border-indigo-500 focus:outline-none" />
+          <button id="btn-ai-voice" type="button" title="Dictate instruction with speech recognition" class="p-2 rounded-xl bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 shrink-0">
+            <i data-lucide="mic" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-apply-ai" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shrink-0">Apply AI</button>
+        </div>
+      </div>
+      <textarea id="textarea-edit-note" class="mt-3 w-full flex-1 min-h-[220px] p-3.5 rounded-xl border-2 border-slate-300 font-mono text-xs sm:text-sm text-slate-900 focus:border-slate-900 focus:outline-none"></textarea>
+      <div class="mt-3 flex items-center justify-between gap-3">
+        <span id="edit-modal-kb" class="text-xs font-bold text-slate-500">0.0 KB / 30 KB</span>
+        <div class="flex gap-2">
+          <button id="btn-cancel-edit" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-700">Cancel</button>
+          <button id="btn-save-edit" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WhatsApp Group Preview Modal -->
+  <div id="modal-whatsapp-preview" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl border-2 border-slate-900 overflow-hidden shadow-xl">
+      <div class="bg-emerald-700 text-white px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="message-circle" class="w-5 h-5"></i>
+          <div>
+            <p class="text-sm font-extrabold">Class 10A — Study Notes Group</p>
+            <p class="text-[11px] text-emerald-100">WhatsApp Preview • <span id="wa-preview-kb">0.0 KB</span></p>
+          </div>
+        </div>
+        <button id="btn-close-wa-modal" type="button" class="p-1 rounded-lg hover:bg-emerald-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="bg-[#ECE5DD] p-4 max-h-80 overflow-y-auto">
+        <div class="bg-white rounded-xl p-3 shadow-sm text-xs sm:text-sm text-slate-900 whitespace-pre-wrap font-sans leading-relaxed" id="wa-preview-body"></div>
+      </div>
+      <div class="p-4 bg-white border-t border-slate-200 flex gap-2">
+        <button id="btn-wa-copy" type="button" class="flex-1 py-3 rounded-xl border-2 border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-50">Copy Text</button>
+        <a id="link-wa-open" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold text-center">Open WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- History / Saved Notes Drawer Modal -->
+  <div id="modal-history" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-6xl rounded-2xl border-2 border-slate-900 p-5 shadow-xl max-h-[80vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <h4 class="text-base font-extrabold text-slate-900">Saved Classroom Notes (&lt;30 KB)</h4>
+        <button id="btn-close-history" type="button" class="p-1.5 rounded-lg hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="history-list" class="mt-3 space-y-2.5 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-lg flex items-center gap-2">
+    <i data-lucide="check" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Copied to clipboard</span>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/web-speech.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/web-audio.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/sharing.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ai-assist.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
