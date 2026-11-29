@@ -4,4 +4,6 @@ __pycache__/
 node_modules/
 instance/
 make_launch_brief.py
+*.mp4
+Video/
 
